@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GestureType</title>
+<meta name="claude:search" content="GestureType is a sign-language aid for STEM vocabulary. Fingerspell technical terms letter by letter, train a webcam gesture recognizer on your own signs, and practice with a quiz. Works fully in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f7f8fb;--card:#fff;--tx:#1b2030;--mu:#667;--ac:#3b5bdb;--ok:#2b8a3e;--bd:#dde1ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--card:#1c1f28;--tx:#eceef4;--mu:#98a;--ac:#7c93ff;--ok:#69db7c;--bd:#2d313d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141a;--card:#1c1f28;--tx:#eceef4;--mu:#98a;--ac:#7c93ff;--ok:#69db7c;--bd:#2d313d;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;max-width:760px;margin:auto;padding:12px}
+h1{font-size:22px;margin:4px 0}.sub{color:var(--mu);font-size:13px;margin-bottom:10px}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}
+button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{padding:5px 10px;font-size:13px}
+.word{margin:10px 0}.letters{display:flex;flex-wrap:wrap;gap:6px}
+.l{width:84px;padding:6px;border:1px solid var(--bd);border-radius:10px;text-align:center}
+.l b{display:block;font-size:26px;color:var(--ac)}.l small{display:block;font-size:11px;color:var(--mu);line-height:1.2}
+.l.hi{background:var(--ac);color:#fff}.l.hi b,.l.hi small{color:#fff}
+video,canvas.pv{width:100%;border-radius:12px;background:#000;transform:scaleX(-1)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+.big{font-size:20px;font-weight:600}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.mu{color:var(--mu);font-size:13px}.q button{display:block;width:100%;text-align:left;margin:6px 0}
+.q button.right{border-color:var(--ok);background:var(--ok);color:#fff}.q button.wrong{opacity:.5}
+</style></head><body>
+<h1>GestureType</h1><div class="sub">Sign-language aid for technical STEM vocabulary</div>
+<nav><button id="t0" class="on">Fingerspell</button><button id="t1">Camera</button><button id="t2">Quiz</button><button id="t3">Mic</button></nav>
+
+<section id="p0">
+ <div class="card"><input id="inp" placeholder="Type a STEM term, e.g. eigenvalue" autocomplete="off">
+ <div class="chips" id="sug"></div>
+ <div class="row"><button class="pri" id="play">Play sequence</button><button id="say">Speak</button></div>
+ <div id="def" class="mu"></div></div>
+ <div id="out"></div>
+</section>
+
+<section id="p1" hidden>
+ <div class="card"><video id="vid" autoplay playsinline muted></video><canvas id="wk" width="24" height="18" hidden></canvas>
+ <div class="row"><button class="pri" id="cam">Start camera</button><button id="clr">Clear all samples</button></div>
+ <div class="mu">Teach it your own signs: pick a term, hold the sign, tap Record (captures 20 frames). Then sign and hold for about a second to type it.</div></div>
+ <div class="card"><div class="row"><input id="lab" list="terms" placeholder="Term to teach"><button id="rec">Record sign</button></div>
+ <datalist id="terms"></datalist><div id="cnt" class="mu">No samples yet.</div></div>
+ <div class="card"><div class="mu">Live prediction</div><div class="big" id="pred">–</div><div class="bar"><i id="pbar"></i></div>
+ <div class="mu" style="margin-top:10px">Typed output</div><div class="big" id="txt" style="min-height:28px"></div>
+ <div class="row"><button id="spk">Speak</button><button id="del">Delete last</button><button id="cl">Clear</button></div></div>
+</section>
+
+<section id="p2" hidden><div class="card q" id="quiz"></div></section>
+<section id="p3" hidden><div class="card"><div class="mu">Hearing side of the conversation: speak a technical term and see it fingerspelled.</div>
+<div class="row"><button class="pri" id="mic">Start listening</button></div><div id="mst" class="mu"></div><div class="big" id="mtx" style="min-height:28px"></div></div><div id="mo"></div></section>
+
+<script>
+const T=[["derivative","Calculus","Rate of change of a function at a point"],["integral","Calculus","Accumulated area under a curve"],["matrix","Math","Rectangular array of numbers"],["vector","Math","Quantity with magnitude and direction"],["eigenvalue","Math","Scalar by which an eigenvector is scaled"],["polynomial","Math","Sum of terms of variables raised to powers"],["theorem","Math","Statement proven from axioms"],["probability","Math","Measure of how likely an event is"],["algorithm","Computing","Finite step-by-step procedure"],["compiler","Computing","Translates source code to machine code"],["binary","Computing","Base-2 number system"],["variable","Computing","Named storage for a value"],["function","Computing","Reusable block mapping inputs to outputs"],["entropy","Physics","Measure of disorder in a system"],["velocity","Physics","Speed with direction"],["acceleration","Physics","Rate of change of velocity"],["voltage","Physics","Electric potential difference"],["resistor","Physics","Component that opposes current"],["isotope","Chemistry","Atoms of one element with different neutron counts"],["catalyst","Chemistry","Speeds a reaction without being consumed"],["molecule","Chemistry","Bonded group of atoms"],["ion","Chemistry","Atom or molecule with a net charge"],["enzyme","Biology","Protein that catalyzes reactions"],["mitosis","Biology","Cell division yielding identical cells"],["neuron","Biology","Nerve cell"],["genome","Biology","Complete set of an organism's DNA"],["photosynthesis","Biology","Plants convert light to chemical energy"],["ecosystem","Biology","Community of organisms and environment"],["hypothesis","Method","Testable proposed explanation"],["equation","Math","Statement that two expressions are equal"]];
+const F={a:"Fist, thumb beside",b:"Flat hand, thumb across palm",c:"Curved C shape",d:"Index up, others touch thumb",e:"Fingers bent, thumb under",f:"Thumb-index circle, 3 up",g:"Index+thumb point sideways",h:"Index+middle sideways",i:"Pinky up",j:"Pinky draws J",k:"Index+middle up, thumb between",l:"L shape thumb+index",m:"Thumb under 3 fingers",n:"Thumb under 2 fingers",o:"Fingers+thumb form O",p:"K shape pointing down",q:"G shape pointing down",r:"Index+middle crossed",s:"Fist, thumb over fingers",t:"Thumb between index+middle",u:"Index+middle up together",v:"Peace sign",w:"Three fingers up",x:"Index hooked",y:"Thumb+pinky out",z:"Index draws Z"};
+const $=id=>document.getElementById(id);
+function tab(n){[0,1,2,3].forEach(i=>{$("p"+i).hidden=i!=n;$("t"+i).classList.toggle("on",i==n)});if(n==2)newQ()}
+[0,1,2,3].forEach(i=>$("t"+i).onclick=()=>tab(i));
+/* Fingerspell */
+let timer=null;
+function render(){const v=$("inp").value.trim().toLowerCase();const o=$("out");o.innerHTML="";
+ const hit=T.find(t=>t[0]==v);$("def").textContent=hit?hit[1]+": "+hit[2]:"";
+ v.split(/\s+/).filter(Boolean).forEach(w=>{const d=document.createElement("div");d.className="card word";
+  d.innerHTML="<b>"+esc(w)+"</b><div class='letters'></div>";const L=d.querySelector(".letters");
+  [...w].filter(c=>F[c]).forEach(c=>{const e=document.createElement("div");e.className="l";e.innerHTML="<b>"+c.toUpperCase()+"</b><small>"+F[c]+"</small>";L.appendChild(e)});o.appendChild(d)});
+ const m=v?T.filter(t=>t[0].startsWith(v)&&t[0]!=v).slice(0,6):T.slice(0,6);
+ $("sug").innerHTML="";m.forEach(t=>{const b=document.createElement("button");b.textContent=t[0];b.onclick=()=>{$("inp").value=t[0];render()};$("sug").appendChild(b)})}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+$("inp").oninput=render;
+$("play").onclick=()=>{clearInterval(timer);const ls=[...document.querySelectorAll(".l")];let i=0;timer=setInterval(()=>{ls.forEach(l=>l.classList.remove("hi"));if(i>=ls.length){clearInterval(timer);return}ls[i].classList.add("hi");ls[i].scrollIntoView({block:"nearest"});i++},700)};
+function speak(t){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
+$("say").onclick=()=>speak($("inp").value);
+/* Camera kNN */
+let S=[],stream=null,running=false,last=null,streak=0,out=[];
+try{S=JSON.parse(localStorage.getItem("gt_s")||"[]")}catch(e){}
+T.forEach(t=>{const o=document.createElement("option");o.value=t[0];$("terms").appendChild(o)});
+function stat(){const c={};S.forEach(s=>c[s.l]=(c[s.l]||0)+1);$("cnt").textContent=Object.keys(c).length?Object.entries(c).map(([k,v])=>k+" ("+v+")").join(", "):"No samples yet."}
+function save(){try{localStorage.setItem("gt_s",JSON.stringify(S))}catch(e){}stat()}
+function feat(){const c=$("wk"),x=c.getContext("2d",{willReadFrequently:true});x.drawImage($("vid"),0,0,24,18);const d=x.getImageData(0,0,24,18).data,f=[];let m=0;
+ for(let i=0;i<d.length;i+=4){const g=(d[i]+d[i+1]+d[i+2])/3;f.push(g);m+=g}m/=f.length;let v=0;f.forEach(g=>v+=(g-m)**2);v=Math.sqrt(v/f.length)||1;return f.map(g=>(g-m)/v)}
+function dist(a,b){let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return Math.sqrt(s)}
+function predict(f){if(S.length<3)return null;const k=S.map(s=>[dist(f,s.f),s.l]).sort((a,b)=>a[0]-b[0]).slice(0,5);const v={};k.forEach(([d,l])=>v[l]=(v[l]||0)+1/(1+d));
+ const tot=Object.values(v).reduce((a,b)=>a+b,0);const [l,w]=Object.entries(v).sort((a,b)=>b[1]-a[1])[0];return{l,c:w/tot,d:k[0][0]}}
+$("cam").onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;running=false;$("cam").textContent="Start camera";return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});$("vid").srcObject=stream;running=true;$("cam").textContent="Stop camera";loop()}catch(e){$("pred").textContent="Camera unavailable: "+e.name}};
+$("rec").onclick=async()=>{const l=$("lab").value.trim().toLowerCase();if(!stream||!l){$("cnt").textContent="Start the camera and enter a term first.";return}
+ $("rec").disabled=true;for(let i=0;i<20;i++){S.push({l,f:feat()});await new Promise(r=>setTimeout(r,60))}$("rec").disabled=false;save()};
+$("clr").onclick=()=>{S=[];save()};
+function loop(){if(!running)return;const f=feat(),p=predict(f);
+ if(p&&p.l!=="idle"&&p.c>.6){$("pred").textContent=p.l;$("pbar").style.width=Math.round(p.c*100)+"%";if(p.l==last)streak++;else{last=p.l;streak=1}
+  if(streak==10){out.push(p.l);$("txt").textContent=out.join(" ");streak=-15}}
+ else{$("pred").textContent=p?"–":"Teach at least one sign";$("pbar").style.width="0";last=null;streak=0}
+ setTimeout(()=>requestAnimationFrame(loop),100)}
+$("spk").onclick=()=>speak(out.join(" "));$("del").onclick=()=>{out.pop();$("txt").textContent=out.join(" ")};$("cl").onclick=()=>{out=[];$("txt").textContent=""};
+/* Quiz */
+let sc=0,n=0;
+function newQ(){const t=T[Math.random()*T.length|0];const o=[t];while(o.length<4){const x=T[Math.random()*T.length|0];if(!o.includes(x))o.push(x)}o.sort(()=>Math.random()-.5);
+ const q=$("quiz");q.innerHTML="<div class='mu'>Score "+sc+" / "+n+"</div><p class='big'>"+esc(t[2])+"</p>";
+ o.forEach(x=>{const b=document.createElement("button");b.textContent=x[0];b.onclick=()=>{n++;if(x==t)sc++;[...q.querySelectorAll("button")].forEach(bb=>{if(bb.textContent==t[0])bb.classList.add("right");else bb.classList.add("wrong");bb.disabled=true});
+  const s=document.createElement("div");s.innerHTML="<p class='mu'>Fingerspell: "+[...t[0]].map(c=>c.toUpperCase()).join(" - ")+"</p>";const nx=document.createElement("button");nx.className="pri";nx.textContent="Next";nx.onclick=newQ;q.append(s,nx)};q.appendChild(b)})}
+/* Microphone: speech to fingerspelling */
+let rc=null,mic=false;
+function showCards(t){const o=$("mo");o.innerHTML="";t.toLowerCase().split(/\s+/).map(w=>w.replace(/[^a-z]/g,"")).filter(Boolean).slice(-4).forEach(w=>{const hit=T.find(x=>x[0]==w);const d=document.createElement("div");d.className="card word";d.innerHTML="<b>"+esc(w)+"</b>"+(hit?" <span class='mu'>"+esc(hit[1]+": "+hit[2])+"</span>":"")+"<div class='letters'>"+[...w].map(c=>"<div class='l'><b>"+c.toUpperCase()+"</b><small>"+F[c]+"</small></div>").join("")+"</div>";o.appendChild(d)})}
+$("mic").onclick=async()=>{const CP=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SpeechRecognition;
+ if(CP){if(mic){try{await CP.stop()}catch(e){}mic=false;$("mic").textContent="Start listening";$("mst").textContent="Stopped.";return}
+  try{await CP.requestPermissions()}catch(e){}
+  if(!window._sl){window._sl=1;CP.addListener("partialResults",d=>{const t=(d.matches||[])[0]||"";$("mtx").textContent=t;showCards(t)})}
+  mic=true;$("mic").textContent="Stop listening";$("mst").textContent="Listening...";
+  try{await CP.start({language:"en-US",partialResults:true,popup:false})}catch(e){$("mst").textContent="Mic error: "+(e.message||e);mic=false;$("mic").textContent="Start listening"}
+  return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("mst").textContent="Speech recognition is not supported in this browser. Try Chrome or Safari.";return}
+ if(mic){rc.stop();return}
+ rc=new SR();rc.continuous=true;rc.interimResults=true;rc.lang="en-US";
+ rc.onstart=()=>{mic=true;$("mic").textContent="Stop listening";$("mst").textContent="Listening..."};
+ rc.onend=()=>{mic=false;$("mic").textContent="Start listening";$("mst").textContent="Stopped."};
+ rc.onerror=e=>{$("mst").textContent="Mic error: "+e.error};
+ rc.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+" ";$("mtx").textContent=t;showCards(t)};
+ try{rc.start()}catch(e){$("mst").textContent="Could not start: "+e.message}};
+render();stat();
+</script></body></html>
